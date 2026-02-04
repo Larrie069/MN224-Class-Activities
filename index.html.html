@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MN224 Attendance System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .mode-btn {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .mode-btn:hover {
+            background: #f0f0f0;
+        }
+        
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .section {
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        input[type="text"],
+        input[type="number"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 150px;
+            font-family: monospace;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #28a745;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #dc3545;
+        }
+        
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #17a2b8;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #ffc107;
+        }
+        
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        .url-display {
+            background: #2d3748;
+            color: #68d391;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            word-break: break-all;
+            margin: 15px 0;
+        }
+        
+        .mcq-builder {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .mcq-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 2px solid #ddd;
+        }
+        
+        .mcq-item h4 {
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+        
+        .option-group {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+        
+        .option-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        
+        .option-item input[type="radio"] {
+            width: auto;
+        }
+        
+        .option-item input[type="text"] {
+            flex: 1;
+        }
+        
+        .mcq-question-display {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #667eea;
+        }
+        
+        .mcq-question-display h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .mcq-options {
+            margin-left: 20px;
+        }
+        
+        .mcq-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .mcq-option:hover {
+            background: #f0f0f0;
+        }
+        
+        .mcq-option input[type="radio"] {
+            width: auto;
+        }
+        
+        .mcq-option label {
+            cursor: pointer;
+            margin: 0;
+            font-weight: normal;
+        }
+        
+        .score-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .score-display .score {
+            font-size: 4em;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .attendance-record {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+        }
+        
+        .attendance-record .time {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .attendance-record .score-badge {
+            display: inline-block;
+            background: #28a745;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .gdpr-notice {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #2196f3;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+        
+        .gdpr-notice h3 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+        
+        @media (max-width: 600px) {
+            .mode-selector {
+                flex-direction: column;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 MN224 Attendance System</h1>
+            <p>GDPR-Compliant QR Code Attendance with Quiz</p>
+        </div>
+        
+        <div class="content">
+            <div class="mode-selector">
+                <button class="mode-btn active" onclick="switchMode('setup')">⚙️ Setup</button>
+                <button class="mode-btn" onclick="switchMode('student')">👨‍🎓 Student View</button>
+                <button class="mode-btn" onclick="switchMode('admin')">🔐 Admin View</button>
+            </div>
+            
+            <!-- SETUP MODE -->
+            <div id="setup-section" class="section active">
+                <h2 style="margin-bottom: 20px;">⚙️ System Setup</h2>
+                
+                <div class="info">
+                    <strong>📋 How to Use:</strong>
+                    <ol style="margin-left: 20px; margin-top: 10px;">
+                        <li>Enter class details</li>
+                        <li>Paste student list</li>
+                        <li>Add MCQ questions (4-10 questions)</li>
+                        <li>Generate form and share QR code</li>
+                    </ol>
+                </div>
+                
+                <div class="form-group">
+                    <label>Class Session Name</label>
+                    <input type="text" id="sessionName" placeholder="e.g., Week 5 - Financial Markets Lecture" value="Week 5 Lecture">
+                </div>
+                
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="sessionDate">
+                </div>
+                
+                <div class="form-group">
+                    <label>Student List (Format: StudentNumber,Name)</label>
+                    <textarea id="studentList" placeholder="12345678,John Smith
+87654321,Jane Doe">12345678,John Smith
+87654321,Jane Doe
+11223344,Mary Johnson
+55667788,David Brown</textarea>
+                </div>
+                
+                <h3 style="margin: 30px 0 15px 0;">📝 MCQ Questions (4-10 questions)</h3>
+                
+                <div id="mcqBuilder"></div>
+                
+                <button onclick="addMCQ()" style="background: #667eea; margin-bottom: 20px;">➕ Add Question</button>
+                
+                <button onclick="generateForm()">🚀 Generate Attendance Form</button>
+                
+                <div id="setupResult"></div>
+            </div>
+            
+            <!-- STUDENT VIEW -->
+            <div id="student-section" class="section">
+                <h2 style="margin-bottom: 20px;">👨‍🎓 Student Attendance & Quiz</h2>
+                
+                <div class="gdpr-notice">
+                    <h3>🔒 Privacy Notice</h3>
+                    <p><strong>Your data is processed for attendance purposes only.</strong></p>
+                </div>
+                
+                <div id="sessionInfo" style="margin-bottom: 20px;"></div>
+                
+                <div id="studentForm">
+                    <div class="form-group">
+                        <label>Enter Your Student Number</label>
+                        <input type="text" id="studentNumber" placeholder="e.g., 12345678" maxlength="20">
+                    </div>
+                    
+                    <button onclick="validateStudent()">✅ Start Quiz</button>
+                </div>
+                
+                <div id="studentResult"></div>
+                
+                <div id="quizSection" style="display: none;">
+                    <h3 style="margin-bottom: 20px;">📝 Quiz Questions</h3>
+                    <div id="quizQuestions"></div>
+                    <button onclick="submitQuiz()">📤 Submit Answers</button>
+                </div>
+                
+                <div id="scoreSection" style="display: none;"></div>
+            </div>
+            
+            <!-- ADMIN VIEW -->
+            <div id="admin-section" class="section">
+                <h2 style="margin-bottom: 20px;">🔐 Admin Dashboard</h2>
+                
+                <div class="warning">
+                    <strong>⚠️ Administrator Access Only</strong>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="number" id="totalStudents">0</div>
+                        <div class="label">Total Students</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number" id="presentCount">0</div>
+                        <div class="label">Submitted</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number" id="avgScore">0%</div>
+                        <div class="label">Avg Score</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number" id="attendanceRate">0%</div>
+                        <div class="label">Attendance Rate</div>
+                    </div>
+                </div>
+                
+                <button onclick="exportData()" style="margin-bottom: 20px;">📥 Export Data (CSV)</button>
+                
+                <h3 style="margin-bottom: 15px;">Attendance & Quiz Results</h3>
+                <div id="attendanceRecords"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sessionData = {
+            name: '',
+            date: '',
+            students: {},
+            mcqs: [],
+            attendance: []
+        };
+        
+        let mcqCount = 0;
+        
+        document.getElementById('sessionDate').value = new Date().toISOString().split('T')[0];
+        
+        // Initialize with 4 questions
+        for (let i = 0; i < 4; i++) {
+            addMCQ();
+        }
+        
+        function switchMode(mode) {
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('.section').forEach(section => section.classList.remove('active'));
+            document.getElementById(`${mode}-section`).classList.add('active');
+            
+            if (mode === 'admin') {
+                updateAdminView();
+            }
+        }
+        
+        function addMCQ() {
+            if (mcqCount >= 10) {
+                alert('Maximum 10 questions allowed');
+                return;
+            }
+            
+            mcqCount++;
+            const mcqId = `mcq${mcqCount}`;
+            
+            const mcqHtml = `
+                <div class="mcq-item" id="${mcqId}">
+                    <h4>Question ${mcqCount}</h4>
+                    <div class="form-group">
+                        <input type="text" id="${mcqId}-question" placeholder="Enter question text" value="What is the capital of Ireland?">
+                    </div>
+                    <div class="option-group">
+                        <div class="option-item">
+                            <input type="radio" name="${mcqId}-correct" value="A" id="${mcqId}-correctA" checked>
+                            <label for="${mcqId}-correctA">A:</label>
+                            <input type="text" id="${mcqId}-optionA" placeholder="Option A" value="Dublin">
+                        </div>
+                        <div class="option-item">
+                            <input type="radio" name="${mcqId}-correct" value="B" id="${mcqId}-correctB">
+                            <label for="${mcqId}-correctB">B:</label>
+                            <input type="text" id="${mcqId}-optionB" placeholder="Option B" value="Cork">
+                        </div>
+                        <div class="option-item">
+                            <input type="radio" name="${mcqId}-correct" value="C" id="${mcqId}-correctC">
+                            <label for="${mcqId}-correctC">C:</label>
+                            <input type="text" id="${mcqId}-optionC" placeholder="Option C" value="Galway">
+                        </div>
+                        <div class="option-item">
+                            <input type="radio" name="${mcqId}-correct" value="D" id="${mcqId}-correctD">
+                            <label for="${mcqId}-correctD">D:</label>
+                            <input type="text" id="${mcqId}-optionD" placeholder="Option D" value="Limerick">
+                        </div>
+                    </div>
+                    <button onclick="removeMCQ('${mcqId}')" style="background: #dc3545; margin-top: 10px;">🗑️ Remove</button>
+                </div>
+            `;
+            
+            document.getElementById('mcqBuilder').insertAdjacentHTML('beforeend', mcqHtml);
+        }
+        
+        function removeMCQ(mcqId) {
+            document.getElementById(mcqId).remove();
+            mcqCount--;
+        }
+        
+        function generateForm() {
+            const sessionName = document.getElementById('sessionName').value.trim();
+            const sessionDate = document.getElementById('sessionDate').value;
+            const studentList = document.getElementById('studentList').value.trim();
+            
+            if (!sessionName || !studentList) {
+                document.getElementById('setupResult').innerHTML = `
+                    <div class="error"><strong>❌ Error:</strong> Please fill in all required fields.</div>
+                `;
+                return;
+            }
+            
+            // Parse students
+            const students = {};
+            const lines = studentList.split('\n');
+            let errors = [];
+            
+            lines.forEach((line, index) => {
+                const trimmedLine = line.trim();
+                if (!trimmedLine) return;
+                
+                const parts = trimmedLine.split(',');
+                if (parts.length !== 2) {
+                    errors.push(`Line ${index + 1}: Invalid format`);
+                    return;
+                }
+                
+                const studentNumber = parts[0].trim();
+                const name = parts[1].trim();
+                
+                if (!studentNumber || !name) {
+                    errors.push(`Line ${index + 1}: Missing data`);
+                    return;
+                }
+                
+                students[studentNumber] = name;
+            });
+            
+            if (errors.length > 0) {
+                document.getElementById('setupResult').innerHTML = `
+                    <div class="error">
+                        <strong>❌ Errors:</strong>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            ${errors.map(e => `<li>${e}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Parse MCQs
+            const mcqs = [];
+            const mcqElements = document.querySelectorAll('.mcq-item');
+            
+            if (mcqElements.length < 4) {
+                document.getElementById('setupResult').innerHTML = `
+                    <div class="error"><strong>❌ Error:</strong> Please add at least 4 questions.</div>
+                `;
+                return;
+            }
+            
+            mcqElements.forEach((element, index) => {
+                const mcqId = element.id;
+                const question = document.getElementById(`${mcqId}-question`).value.trim();
+                const optionA = document.getElementById(`${mcqId}-optionA`).value.trim();
+                const optionB = document.getElementById(`${mcqId}-optionB`).value.trim();
+                const optionC = document.getElementById(`${mcqId}-optionC`).value.trim();
+                const optionD = document.getElementById(`${mcqId}-optionD`).value.trim();
+                const correct = document.querySelector(`input[name="${mcqId}-correct"]:checked`).value;
+                
+                if (!question || !optionA || !optionB || !optionC || !optionD) {
+                    errors.push(`Question ${index + 1}: Missing question or options`);
+                    return;
+                }
+                
+                mcqs.push({
+                    question,
+                    options: { A: optionA, B: optionB, C: optionC, D: optionD },
+                    correct
+                });
+            });
+            
+            if (errors.length > 0) {
+                document.getElementById('setupResult').innerHTML = `
+                    <div class="error">
+                        <strong>❌ Errors:</strong>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            ${errors.map(e => `<li>${e}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+                return;
+            }
+            
+            sessionData = {
+                name: sessionName,
+                date: sessionDate,
+                students: students,
+                mcqs: mcqs,
+                attendance: []
+            };
+            
+            const currentUrl = window.location.href.split('?')[0];
+            const attendanceUrl = `${currentUrl}?mode=student`;
+            
+            document.getElementById('setupResult').innerHTML = `
+                <div class="success">
+                    <strong>✅ Success!</strong> Form generated with ${Object.keys(students).length} students and ${mcqs.length} questions.
+                </div>
+                
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">📱 Share with Students</h3>
+                
+                <div class="info">
+                    <strong>QR Code:</strong>
+                </div>
+                <div id="qrcode"></div>
+                
+                <div class="info">
+                    <strong>Direct Link:</strong>
+                </div>
+                <div class="url-display">${attendanceUrl}</div>
+                
+                <button onclick="copyUrl('${attendanceUrl}')">📋 Copy Link</button>
+            `;
+            
+            document.getElementById('qrcode').innerHTML = '';
+            new QRCode(document.getElementById('qrcode'), {
+                text: attendanceUrl,
+                width: 256,
+                height: 256
+            });
+            
+            updateStudentView();
+        }
+        
+        function copyUrl(url) {
+            navigator.clipboard.writeText(url).then(() => {
+                alert('✅ Link copied!');
+            });
+        }
+        
+        function updateStudentView() {
+            document.getElementById('sessionInfo').innerHTML = `
+                <div class="info">
+                    <strong>📚 ${sessionData.name}</strong><br>
+                    📅 ${sessionData.date}<br>
+                    📝 ${sessionData.mcqs.length} Questions
+                </div>
+            `;
+        }
+        
+        function validateStudent() {
+            const studentNumber = document.getElementById('studentNumber').value.trim();
+            
+            if (!studentNumber) {
+                document.getElementById('studentResult').innerHTML = `
+                    <div class="error"><strong>❌ Error:</strong> Please enter your student number.</div>
+                `;
+                return;
+            }
+            
+            if (!sessionData.students[studentNumber]) {
+                document.getElementById('studentResult').innerHTML = `
+                    <div class="error">
+                        <strong>❌ Invalid Student Number</strong>
+                        <p>Student number "${studentNumber}" not found.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const alreadyMarked = sessionData.attendance.find(a => a.studentNumber === studentNumber);
+            if (alreadyMarked) {
+                document.getElementById('studentResult').innerHTML = `
+                    <div class="warning">
+                        <strong>⚠️ Already Submitted</strong>
+                        <p>You submitted at ${alreadyMarked.timestamp}</p>
+                        <p>Score: ${alreadyMarked.score}/${sessionData.mcqs.length}</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const studentName = sessionData.students[studentNumber];
+            document.getElementById('studentResult').innerHTML = `
+                <div class="success">
+                    <strong>✅ Welcome, ${studentName}</strong>
+                </div>
+            `;
+            
+            document.getElementById('studentForm').style.display = 'none';
+            
+            // Display quiz
+            let quizHtml = '';
+            sessionData.mcqs.forEach((mcq, index) => {
+                quizHtml += `
+                    <div class="mcq-question-display">
+                        <h3>Question ${index + 1}</h3>
+                        <p style="font-size: 1.1em; margin-bottom: 15px;">${mcq.question}</p>
+                        <div class="mcq-options">
+                            ${['A', 'B', 'C', 'D'].map(opt => `
+                                <div class="mcq-option">
+                                    <input type="radio" name="q${index}" value="${opt}" id="q${index}${opt}">
+                                    <label for="q${index}${opt}">${opt}. ${mcq.options[opt]}</label>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('quizQuestions').innerHTML = quizHtml;
+            document.getElementById('quizSection').style.display = 'block';
+        }
+        
+        function submitQuiz() {
+            const studentNumber = document.getElementById('studentNumber').value.trim();
+            const studentName = sessionData.students[studentNumber];
+            
+            // Collect answers and grade
+            let score = 0;
+            const answers = [];
+            
+            sessionData.mcqs.forEach((mcq, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                const answer = selected ? selected.value : null;
+                
+                if (answer === mcq.correct) {
+                    score++;
+                }
+                
+                answers.push({
+                    question: mcq.question,
+                    selected: answer,
+                    correct: mcq.correct,
+                    isCorrect: answer === mcq.correct
+                });
+            });
+            
+            // Record attendance
+            const record = {
+                studentNumber,
+                name: studentName,
+                timestamp: new Date().toLocaleString('en-IE'),
+                score,
+                total: sessionData.mcqs.length,
+                answers
+            };
+            
+            sessionData.attendance.push(record);
+            
+            // Display score
+            const percentage = Math.round((score / sessionData.mcqs.length) * 100);
+            document.getElementById('quizSection').style.display = 'none';
+            document.getElementById('scoreSection').style.display = 'block';
+            document.getElementById('scoreSection').innerHTML = `
+                <div class="score-display">
+                    <h2>🎉 Quiz Complete!</h2>
+                    <div class="score">${score}/${sessionData.mcqs.length}</div>
+                    <p style="font-size: 1.5em;">${percentage}%</p>
+                    <p style="margin-top: 20px;">Thank you, ${studentName}!</p>
+                </div>
+            `;
+            
+            updateAdminView();
+        }
+        
+        function updateAdminView() {
+            const totalStudents = Object.keys(sessionData.students).length;
+            const presentCount = sessionData.attendance.length;
+            const attendanceRate = totalStudents > 0 ? Math.round((presentCount / totalStudents) * 100) : 0;
+            
+            let totalScore = 0;
+            sessionData.attendance.forEach(a => {
+                totalScore += a.score;
+            });
+            const avgScore = presentCount > 0 ? Math.round((totalScore / (presentCount * sessionData.mcqs.length)) * 100) : 0;
+            
+            document.getElementById('totalStudents').textContent = totalStudents;
+            document.getElementById('presentCount').textContent = presentCount;
+            document.getElementById('avgScore').textContent = avgScore + '%';
+            document.getElementById('attendanceRate').textContent = attendanceRate + '%';
+            
+            let recordsHtml = '';
+            
+            if (sessionData.attendance.length === 0) {
+                recordsHtml = `<div class="info">No submissions yet.</div>`;
+            } else {
+                sessionData.attendance.forEach(record => {
+                    const percentage = Math.round((record.score / record.total) * 100);
+                    recordsHtml += `
+                        <div class="attendance-record">
+                            <strong>${record.name}</strong> (${record.studentNumber})
+                            <div class="time">⏰ ${record.timestamp}</div>
+                            <div class="score-badge">${record.score}/${record.total} (${percentage}%)</div>
+                        </div>
+                    `;
+                });
+            }
+            
+            document.getElementById('attendanceRecords').innerHTML = recordsHtml;
+        }
+        
+        function exportData() {
+            if (sessionData.attendance.length === 0) {
+                alert('❌ No data to export.');
+                return;
+            }
+            
+            let csv = 'Student Number,Name,Timestamp,Score,Total,Percentage';
+            sessionData.mcqs.forEach((mcq, i) => {
+                csv += `,Q${i+1}`;
+            });
+            csv += '\n';
+            
+            sessionData.attendance.forEach(record => {
+                const percentage = Math.round((record.score / record.total) * 100);
+                csv += `${record.studentNumber},${record.name},${record.timestamp},${record.score},${record.total},${percentage}%`;
+                record.answers.forEach(ans => {
+                    csv += `,${ans.selected || 'N/A'}`;
+                });
+                csv += '\n';
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `MN224_Attendance_Quiz_${sessionData.date.replace(/\//g, '-')}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            alert('✅ Data exported!');
+        }
+        
+        window.addEventListener('load', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('mode') === 'student') {
+                switchMode('student');
+                document.querySelectorAll('.mode-btn')[1].classList.add('active');
+                document.querySelectorAll('.mode-btn')[0].classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
